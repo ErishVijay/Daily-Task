@@ -1,6 +1,5 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Erish Schedule Hub</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Schedule Hub</title>
+<style>html{scroll-padding-top:env(safe-area-inset-top,0px)}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
@@ -650,7 +649,10 @@ body.glass .pf-card .cn { border-radius: 0; }
 body.glass .panel .panel, body.glass .panel .stat, body.glass .panel .prow, body.glass .panel .fcard { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--g-hi2)); }
 body.glass.tilt .panel { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.14s ease-out; }
 @media (prefers-reduced-motion: reduce) { body.glass.tilt .panel { transform: none; } }
+
+#slipPanel, a[href="#files"], #view-files { display: none !important; }
 </style>
+</head><body>
 
 <canvas id="rain" aria-hidden="true"></canvas>
 <div class="shell">
@@ -921,14 +923,13 @@ var DtrXlsx = (function () {
   var DFULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var DABB = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var FIRST_KEY = '2026-10-01', LAST_KEY = '2027-12-31';
-  var LSK = 'erish-schedule-hub-v1';
-  var DEFAULT_SHIFT = { start: '06:00', end: '15:00' }; /* Philippine time */
+  var LSK = 'schedule-hub-public-v1';
+  var DEFAULT_SHIFT = { start: '08:00', end: '17:00' }; /* Philippine time */
 
-  /* Schedule from the four monthly screenshots (Oct 2026 - Jan 2027).
-     Default: Fri and Sat are D-off, everything else is 7:00-16:00, plus these exceptions. */
-  var WORK_ON_FRI_SAT = ['2026-10-23', '2026-10-30', '2026-10-31', '2026-12-04', '2026-12-11', '2026-12-18', '2027-01-22'];
-  var EXTRA_OFF = ['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-17'];
-  var SPECIAL = { '2026-12-24': { start: '09:00', end: '18:00' } };
+  /* Default: Monday to Friday are work days (8:00-17:00), Saturday and Sunday are D-off. Change any day on the Calendar. */
+  var WORK_ON_FRI_SAT = [];
+  var EXTRA_OFF = [];
+  var SPECIAL = {};
 
 
   /* Philippine holidays. r = regular holiday, s = special non-working day, w = special working day.
@@ -1035,7 +1036,7 @@ var DtrXlsx = (function () {
 
   /* ---------- state ---------- */
   var S = {
-    settings: { name: 'Erish Vi-Jay Amameo', position: 'GRAPHIC ARTIST/IT', tag: 'Jay', overrides: {} },
+    settings: { name: 'Your Name', position: 'Your Position', tag: '', overrides: {} },
     months: {},
     view: 'calendar', mi: 0, selected: null
   };
@@ -1079,42 +1080,27 @@ var DtrXlsx = (function () {
   /* Allowance rows: per = 'day' (paid for each working day) or 'month' (fixed, half per payroll).
      skip = not paid on SL / VL days. */
   var DEFAULT_SALARY = {
-    v: 4, basic: 17000, divisor: 365, absDays: 0, regExtra: 100, speExtra: 30,
-    allowances: [
-      { n: 'Transportation', a: 15, per: 'day', skip: true },
-      { n: 'Meals', a: 85, per: 'day', skip: true },
-      { n: 'Temp Allowance', a: 50, per: 'day', skip: true },
-      { n: 'Rice', a: 1500, per: 'month', skip: false }
-    ],
-    d5: [{ n: 'SSS', a: 950 }, { n: 'Pag-ibig Loan', a: 293 }, { n: 'SSS Salary Loan', a: 362 }],
-    d20: [{ n: 'PhilHealth', a: 475 }, { n: 'Pag-ibig', a: 200 }, { n: 'Pag-ibig Loan', a: 293 }, { n: 'SSS Salary Loan', a: 362 }]
+    v: 4, blank: true, basic: 0, divisor: 365, absDays: 0, regExtra: 100, speExtra: 30,
+    allowances: [], d5: [], d20: []
   };
   /* Performance Evaluation System chart (effective July 1, 2019). Amounts per month, indexed by JS month (0 = Jan).
      Incentives for a month are paid on the 5th payroll of the NEXT month (June incentives come on July 5). */
   var MORD = [6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5];
   function incRow(n, amt, months) { var m = []; for (var i = 0; i < 12; i++) m.push(months === 'all' || months.indexOf(i) >= 0 ? amt : 0); return { n: n, m: m }; }
-  var DEFAULT_INC = [
-    incRow('Attendance Incentive', 750, 'all'), incRow('Human Evaluation Incentives', 1500, [2, 5, 8, 11]),
-    incRow('Technical Evaluation Incentives', 1500, [2, 5, 8, 11]), incRow('Bonus', 1000, [2, 5, 8, 11]),
-    incRow('Extra Bonus', 2000, [5, 11]), incRow('Annual Bonus', 3000, [5])
-  ];
-  /* Actual amounts from real payslips: inc = incentive actually received, other = one-time adjustment (+/-). */
-  var DEFAULT_ADJ = { '2026-10-05': { inc: 3524.5, other: -350 }, '2026-11-05': { other: 131.52 } };
+  var DEFAULT_INC = [];
+  var DEFAULT_ADJ = {};
   DEFAULT_SALARY.inc = DEFAULT_INC; DEFAULT_SALARY.adj = DEFAULT_ADJ;
   /* Salary increase of 2,000 a month (8,500 to 9,500 per payroll). Starts with the 5 Nov payroll. */
-  DEFAULT_SALARY.raise = { basic: 19000, from: '2026-11-05' };
+  DEFAULT_SALARY.raise = { basic: 0, from: '' };
   function getSalary() {
     var s = S.settings.salary;
     if (!s) s = S.settings.salary = clone(DEFAULT_SALARY);
     var ov = s.v;
     if (ov !== 2 && ov !== 3 && ov !== 4) s.allowances = clone(DEFAULT_SALARY.allowances);
     if (ov !== 4) {
-      /* Update 4: HR divides by 365 days; SSS 950 and PhilHealth 475 after the raise; Nov 5 payslip had a 131.52 salary adjustment. */
       if (s.divisor === 261) s.divisor = 365;
-      (s.d5 || []).forEach(function (r) { if (r.n === 'SSS' && r.a === 850) r.a = 950; });
-      (s.d20 || []).forEach(function (r) { if (/philhealth/i.test(r.n) && r.a === 425) r.a = 475; });
       if (!s.adj || typeof s.adj !== 'object') s.adj = clone(DEFAULT_ADJ);
-      if (!s.adj['2026-11-05']) s.adj['2026-11-05'] = { other: 131.52 };
+      
       s.v = 4;
       setTimeout(function () { persist('app/settings'); }, 0);
     }
@@ -1194,7 +1180,7 @@ var DtrXlsx = (function () {
     var d = fromKey(k), dow = d.getDay();
     if (SPECIAL[k]) return { type: 'work', start: SPECIAL[k].start, end: SPECIAL[k].end, special: true };
     if (EXTRA_OFF.indexOf(k) >= 0) return { type: 'off' };
-    if ((dow === 5 || dow === 6) && WORK_ON_FRI_SAT.indexOf(k) < 0) return { type: 'off' };
+    if (dow === 0 || dow === 6) return { type: 'off' };
     return { type: 'work', start: DEFAULT_SHIFT.start, end: DEFAULT_SHIFT.end };
   }
   function shiftFor(k) {
@@ -1528,7 +1514,7 @@ var DtrXlsx = (function () {
   }
   function renderNote() {
     $('calNote').innerHTML = S.mi >= 4
-      ? '<div class="note-box">This month follows your usual pattern (Fri and Sat off, 6:00\u201315:00). Click any day to change it to match your real schedule.</div>' : '';
+      ? '<div class="note-box">This month follows your usual pattern (Mon to Fri, 8:00\u201317:00). Click any day to change it to match your real schedule.</div>' : '';
   }
   function renderCalendar() { renderTabs(); renderStats(); renderNote(); renderGrid(); renderPays(); renderTodo(); renderHolidays(); renderDetail(); renderNow(); }
 
@@ -1594,7 +1580,11 @@ var DtrXlsx = (function () {
     catch (e) { toast('Could not build the Excel file.'); return; }
     var tag = (S.settings.tag || '').replace(/[^A-Za-z0-9_-]/g, '');
     var fname = 'Daily_Task_Report_' + MFULL[MONTHS[S.mi].m] + (tag ? '_' + tag : '') + '.xlsx';
-    if (!window.claude || !window.claude.use) { toast('Download works when this page is opened in Claude.'); return; }
+    if (!window.claude || !window.claude.use) {
+      var blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000); toast('Saved ' + fname); return;
+    }
     window.claude.use('downloads').then(function (dl) {
       if (!dl) { toast('Download is not available in this view.'); return; }
       return dl.save({ filename: fname, data: bytes }).then(function () {
@@ -1623,29 +1613,7 @@ var DtrXlsx = (function () {
   }
   /* Actual payslips from the 2026 payroll file (pay date, pay period, basic, holiday/overtime/SIL, adjustment,
      incentives, allowances, deductions, net). Government ID numbers are not stored. */
-  var PAYSLIPS = [
-    { d: '2026-01-05', p: 'Dec 16 – 31, 2025', b: 8212.5, x: 0, a: 0, i: 0, al: 1350.0, de: 825.0, n: 8737.5 },
-    { d: '2026-01-20', p: 'Jan 1 – 15', b: 8212.5, x: 0, a: 0, i: 0, al: 1750.0, de: 797.62, n: 9164.88 },
-    { d: '2026-02-05', p: 'Jan 16 – 31', b: 8500.0, x: 0, a: 274, i: 0, al: 1850.0, de: 1170.0, n: 9454.0 },
-    { d: '2026-02-20', p: 'Feb 1 – 15', b: 8500.0, x: 0, a: 0, i: 0, al: 2500.0, de: 625.0, n: 10375.0 },
-    { d: '2026-03-05', p: 'Feb 16 – 28', b: 8500.0, x: 167.67, a: 0, i: 750, al: 1750.0, de: 850.0, n: 10317.67 },
-    { d: '2026-03-20', p: 'Mar 1 – 15', b: 8500.0, x: 0, a: 0, i: 0, al: 1850.0, de: 918.0, n: 9432.0 },
-    { d: '2026-04-05', p: 'Mar 16 – 31', b: 8500.0, x: 689.89, a: 0, i: 3560.5, al: 2550.0, de: 1143.0, n: 14157.39 },
-    { d: '2026-04-20', p: 'Apr 1 – 15', b: 8500.0, x: 2794.5, a: 0, i: 0, al: 2250.0, de: 918.0, n: 12626.5 },
-    { d: '2026-05-05', p: 'Apr 16 – 30', b: 8500.0, x: 0, a: 0, i: 750, al: 2400.0, de: 1143.0, n: 10507.0 },
-    { d: '2026-05-20', p: 'May 1 – 15', b: 8500.0, x: 1061.91, a: 0, i: 0, al: 2400.0, de: 918.0, n: 11043.91 },
-    { d: '2026-06-05', p: 'May 16 – 31', b: 8500.0, x: 558.9, a: 0, i: 750, al: 2550.0, de: 1463.0, n: 10895.9 },
-    { d: '2026-06-20', p: 'Jun 1 – 15', b: 8500.0, x: 0, a: 0, i: 0, al: 2400.0, de: 1238.0, n: 9662.0 },
-    { d: '2026-07-05', p: 'Jun 16 – 30', b: 8500.0, x: 0, a: 0, i: 5539.5, al: 2250.0, de: 1143.0, n: 15146.5 },
-    { d: '2026-07-20', p: 'Jul 1 – 15', b: 8500.0, x: 0, a: 0, i: 0, al: 2400.0, de: 918.0, n: 9982.0 },
-    { d: '2026-08-05', p: 'Jul 16 – 31', b: 8500.0, x: 654.96, a: 0, i: 750, al: 2400.0, de: 1463.0, n: 10841.96 },
-    { d: '2026-08-20', p: 'Aug 1 – 15', b: 8500.0, x: 167.67, a: 0, i: 0, al: 2250.0, de: 1280.0, n: 9637.67 },
-    { d: '2026-09-05', p: 'Aug 16 – 31', b: 8500.0, x: 726.57, a: 0, i: 750, al: 2250.0, de: 1505.0, n: 10721.57 },
-    { d: '2026-09-20', p: 'Sep 1 – 15', b: 8500.0, x: 167.67, a: 0, i: 0, al: 2250.0, de: 1630.0, n: 9287.67 },
-    { d: '2026-10-05', p: 'Sep 16 – 30', b: 8500.0, x: 0, a: 0, i: 3524.5, al: 2400.0, de: 1855.0, n: 12569.5 },
-    { d: '2026-10-20', p: 'Oct 1 – 15', b: 8500.0, x: 0, a: 0, i: 0, al: 2400.0, de: 1280.0, n: 9620.0 },
-    { d: '2026-11-05', p: 'Oct 16 – 31', b: 9500.0, x: 0, a: 131.52, i: 750, al: 2100.0, de: 1605.0, n: 10876.52 }
-  ];
+  var PAYSLIPS = [];
   /* ---------- uploaded payslips: read by Claude, then the salary settings are derived ---------- */
   function getSlips() {
     var s = getSalary();
@@ -1866,8 +1834,8 @@ var DtrXlsx = (function () {
 
   /* ---------- profile, logo, brand ---------- */
   function firstName(n) { n = String(n || '').trim(); return n ? n.split(/\s+/)[0] : 'You'; }
-  function brandT() { return String(S.settings.brand == null ? '' : S.settings.brand).trim() || 'ERISH'; }
-  function brandS() { return String(S.settings.sub == null ? '' : S.settings.sub).trim() || 'SCHEDULE HUB'; }
+  function brandT() { return String(S.settings.brand == null ? '' : S.settings.brand).trim() || 'SCHEDULE'; }
+  function brandS() { return String(S.settings.sub == null ? '' : S.settings.sub).trim() || 'HUB'; }
   function initial() { return brandT().charAt(0).toUpperCase(); }
   function logoHtml(cls) {
     var a = S.settings.avatar, inner = a && /^data:image\//.test(a) ? '<img alt="" src="' + a + '">' : esc(initial());
@@ -1898,15 +1866,15 @@ var DtrXlsx = (function () {
       '<label>Full name<input type="text" id="prName" autocomplete="off" maxlength="60"></label>' +
       '<label>Position<input type="text" id="prPos" autocomplete="off" maxlength="60"></label></div></div>' +
       '<div><div class="pf-sec">02 · LOGO TEXT (TOP LEFT)</div><div class="pf-prev" id="pvHead"></div><div class="pf-grid">' +
-      '<label>Title (top line)<input type="text" id="prBrand" autocomplete="off" maxlength="14" placeholder="ERISH"></label>' +
-      '<label>Subtitle (under it)<input type="text" id="prSub" autocomplete="off" maxlength="22" placeholder="SCHEDULE HUB"></label></div></div>' +
+      '<label>Title (top line)<input type="text" id="prBrand" autocomplete="off" maxlength="14" placeholder="SCHEDULE"></label>' +
+      '<label>Subtitle (under it)<input type="text" id="prSub" autocomplete="off" maxlength="22" placeholder="HUB"></label></div></div>' +
       '<div><div class="pf-sec">03 · PHOTO</div><div class="pf-btns"><button type="button" class="btn primary" data-act="av-pick">' + (has ? 'Change photo' : 'Upload photo') + '</button>' +
       (has ? '<button type="button" class="btn" data-act="av-remove">Remove photo</button>' : '') +
       '<button type="button" class="btn" data-act="brand-reset">Reset logo text</button><input type="file" id="avFile" accept="image/*" hidden></div>' +
       '<p class="pf-hint">Tip: you can also drop a picture on the card. Your photo goes inside the circuit ring in the top-left logo. Name and position also appear on the DTR report header.</p></div>' +
       '</div></div>';
     $('prName').value = S.settings.name || ''; $('prPos').value = S.settings.position || '';
-    $('prBrand').value = S.settings.brand == null ? 'ERISH' : S.settings.brand; $('prSub').value = S.settings.sub == null ? 'SCHEDULE HUB' : S.settings.sub;
+    $('prBrand').value = S.settings.brand == null ? 'SCHEDULE' : S.settings.brand; $('prSub').value = S.settings.sub == null ? 'HUB' : S.settings.sub;
     updatePreview();
     var card = $('pfCard');
     ['dragenter', 'dragover'].forEach(function (ev) { card.addEventListener(ev, function (e) { e.preventDefault(); card.classList.add('drag'); }); });
@@ -2304,7 +2272,7 @@ var DtrXlsx = (function () {
   function renderYear() {
     var el = $('salYear'); if (!el) return;
     var s = getSalary(), slips = getSlips(), last = slips[slips.length - 1], first = slips[0];
-    if (!last) { el.innerHTML = '<p class="meta">No payslips yet. Upload a payslip above, or type your salary in the boxes below.</p>'; return; }
+    if (!last) { el.innerHTML = '<p class="meta">Type your salary in the boxes below and the pay for each payday is computed for you.</p>'; return; }
     var Y = slipEnd(last).slice(0, 4), net = 0, basicPaid = 0, payDateBasic = 0, adjSum = 0;
     slips.forEach(function (r) {
       net += cents(r.n);
@@ -2342,7 +2310,7 @@ var DtrXlsx = (function () {
     var s = getSalary();
     var h = '<div class="panel" style="margin-bottom:14px"><div class="eyebrow">Salary</div><h2 class="st-title">Pay computation</h2>' +
       '<p class="meta" style="margin:6px 0 0">Fixed monthly salary: basic is half per payroll and leave days never reduce it. Daily allowances follow your calendar. Holiday pay is added when you work on a holiday. Incentives from the chart are added on every 5th payroll.</p></div>' +
-      '<div class="panel" style="margin-bottom:14px"><div class="eyebrow">Upload payslip</div>' +
+      '<div class="panel" id="slipPanel" style="margin-bottom:14px"><div class="eyebrow">Upload payslip</div>' +
       '<p class="meta" style="margin:6px 0 10px">Add your payslips as a PDF, screenshot or photo. Claude reads the numbers, you check them, and your basic, allowances, deductions and daily rate are set from them. Names and ID numbers are not kept.</p>' +
       '<div class="ev-form big"><input type="file" id="slipFile" accept="application/pdf,image/*" multiple><button type="button" class="btn primary" id="btnSlipRead" data-act="slip-read">Read payslips</button><button type="button" class="btn" id="btnSlipStop" data-act="slip-stop" hidden>Stop</button></div>' +
       '<pre id="slipStatus" class="slip-status"></pre><div id="slipReview"></div>' +
@@ -2389,9 +2357,9 @@ var DtrXlsx = (function () {
       '<div class="panel" style="margin-top:14px"><div class="eyebrow">How it is computed</div><ul class="sal-notes">' +
       '<li>Net = half of basic + allowances + holiday pay − that payroll’s deductions.</li>' +
       '<li>The 5th payroll covers the 16th to the end of last month. The 20th covers the 1st to the 15th.</li>' +
-      '<li>Daily allowances (transportation, meals, temp) are paid for each working day in the period. SL, VL and LL days are not counted for those, but your salary is not reduced. Rice is fixed per month, half per payroll.</li>' +
+      '<li>Daily allowances are paid for each working day in the period. SL, VL and LL days are not counted for those, but your salary is not reduced. Rice is fixed per month, half per payroll.</li>' +
       '<li>Holiday pay: regular holiday worked = 200% of the daily rate (extra 100%). Special non-working worked = extra 30%. Daily rate = basic × 12 ÷ days per year.</li>' +
-      '<li>Government contributions are split by HR: SSS on the 5th, PhilHealth and Pag-ibig on the 20th. Loans are taken on both.</li>' +
+      '<li>Deductions (contributions, loans) are entered for the 5th and the 20th payroll separately.</li>' +
       '<li>If you are absent even one day in a month, that month\u2019s attendance incentive is not paid (tick it in Actual amounts).</li>' +
       '<li>Incentives: the chart amounts of last month are added on the 5th payroll (June incentives come on July 5). The chart shows the maximum, so type the actual amount under “Actual amounts” if you received less.</li>' +
       '<li>Future months follow your usual schedule, so the amounts change when you edit a day on the calendar.</li></ul>' +
