@@ -44,7 +44,7 @@ input:focus { outline: none; box-shadow: 0 0 0 3px rgba(43,196,255,.18); border-
   <div class="tabs" role="tablist"><button type="button" id="tIn" class="on" role="tab">Sign in</button><button type="button" id="tUp" role="tab">Create account</button></div>
   <form id="f" autocomplete="on" novalidate>
     <label>Username<input id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="e.g. juan.cruz"></label>
-    <label class="pw">Password<input id="p" name="password" type="password" autocomplete="current-password" maxlength="72"><button type="button" id="eye" aria-label="Show password">SHOW</button></label>
+    <label class="pw" id="pwl">Password<input id="p" name="password" type="password" autocomplete="current-password" maxlength="72"><button type="button" id="eye" aria-label="Show password">SHOW</button></label>
     <label id="c2" hidden>Repeat password<input id="p2" type="password" autocomplete="new-password" maxlength="72"></label>
     <button type="submit" class="go" id="go">Sign in</button>
   </form>
@@ -54,11 +54,12 @@ input:focus { outline: none; box-shadow: 0 0 0 3px rgba(43,196,255,.18); border-
 <script>
 (function () {
   var $ = function (i) { return document.getElementById(i); }, CFG = window.SCHEDULE_HUB_CONFIG || {}, mode = 'in', client = null;
-  var DOMAIN = '@users.schedulehub.app';
+  var DOMAIN = '@users.schedulehub.app', NOPW = CFG.loginMode !== 'password';
+  function pwFor(u) { return NOPW ? 'sh!' + u + '!hub' : $('p').value; }
   function msg(t, ok) { $('msg').textContent = t || ''; $('msg').className = 'msg' + (ok ? ' ok' : ''); }
   function setMode(m) {
     mode = m; $('tIn').classList.toggle('on', m === 'in'); $('tUp').classList.toggle('on', m === 'up');
-    $('c2').hidden = m === 'in'; $('go').textContent = m === 'in' ? 'Sign in' : 'Create account'; $('p').autocomplete = m === 'in' ? 'current-password' : 'new-password'; msg('');
+    $('c2').hidden = m === 'in' || NOPW; $('go').textContent = m === 'in' ? 'Sign in' : 'Create account'; $('p').autocomplete = m === 'in' ? 'current-password' : 'new-password'; msg('');
   }
   $('tIn').onclick = function () { setMode('in'); }; $('tUp').onclick = function () { setMode('up'); };
   $('eye').onclick = function () { var s = $('p').type === 'password'; $('p').type = s ? 'text' : 'password'; $('p2').type = $('p').type; $('eye').textContent = s ? 'HIDE' : 'SHOW'; };
@@ -73,17 +74,17 @@ input:focus { outline: none; box-shadow: 0 0 0 3px rgba(43,196,255,.18); border-
   }
   $('f').addEventListener('submit', async function (e) {
     e.preventDefault(); if (!client) return;
-    var u = $('u').value.trim().toLowerCase(), pw = $('p').value;
+    var u = $('u').value.trim().toLowerCase(), pw = pwFor(u);
     if (!/^[a-z0-9._-]{3,20}$/.test(u)) { msg('Username must be 3 to 20 characters: letters, numbers, dot, dash or underscore.'); return; }
-    if (pw.length < 6) { msg('Password needs at least 6 characters.'); return; }
-    if (mode === 'up' && pw !== $('p2').value) { msg('The two passwords do not match.'); return; }
+    if (!NOPW && pw.length < 6) { msg('Password needs at least 6 characters.'); return; }
+    if (!NOPW && mode === 'up' && pw !== $('p2').value) { msg('The two passwords do not match.'); return; }
     $('go').disabled = true; msg(mode === 'in' ? 'Signing in…' : 'Creating your account…', true);
     try {
       var r = mode === 'in' ? await client.auth.signInWithPassword({ email: u + DOMAIN, password: pw })
         : await client.auth.signUp({ email: u + DOMAIN, password: pw, options: { data: { username: u } } });
       if (r.error) {
         var m = String(r.error.message || '');
-        msg(/invalid login/i.test(m) ? 'Wrong username or password.' : /already|registered/i.test(m) ? 'That username is already taken.' : /rate|too many|security purposes/i.test(m) ? 'Too many tries. Wait a minute and try again.' : /confirm/i.test(m) ? 'This account still needs email confirmation. Ask the site owner to turn off "Confirm email" in Supabase.' : m);
+        msg(/invalid login/i.test(m) ? (NOPW ? 'No account with that username yet. Press Create account.' : 'Wrong username or password.') : /already|registered/i.test(m) ? 'That username is already taken.' : /rate|too many|security purposes/i.test(m) ? 'Too many tries. Wait a minute and try again.' : /confirm/i.test(m) ? 'This account still needs email confirmation. Ask the site owner to turn off "Confirm email" in Supabase.' : m);
       } else if (!r.data || !r.data.session) {
         msg('Account created, but Supabase is still asking for email confirmation. The site owner must turn off "Confirm email" (Authentication > Providers > Email).');
       } else { msg('Welcome!', true); location.replace('index.html'); return; }
@@ -96,6 +97,7 @@ input:focus { outline: none; box-shadow: 0 0 0 3px rgba(43,196,255,.18); border-
   function frame() { cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = 'rgba(0,0,0,.14)'; cx.fillRect(0, 0, W, H); cx.globalCompositeOperation = 'source-over'; cx.font = '700 ' + FS + 'px monospace'; cx.textAlign = 'center';
     cols.forEach(function (k) { var y = k.y * FS; cx.fillStyle = '#2dff7c'; cx.fillText(String(Math.floor(Math.random() * 10)), k.x, y); cx.fillStyle = 'rgba(240,255,245,.85)'; cx.fillText(String(Math.floor(Math.random() * 10)), k.x, y); k.y += k.v; if (y > H && Math.random() > .96) { k.y = -Math.random() * 12; k.v = .35 + Math.random() * .75; } }); }
   if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { size(); window.addEventListener('resize', size); setInterval(function () { if (!document.hidden) frame(); }, 60); } else cv.hidden = true;
+  if (NOPW) { $('pwl').hidden = true; $('c2').hidden = true; $('note').textContent = 'Username only, no password. Anyone who types your username can open your account, so pick a name that is hard to guess.'; }
   init();
 })();
 </script>
