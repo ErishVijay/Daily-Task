@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sign in</title>
+<script src="config.js"></script>
+<script>window.SCHEDULE_HUB_CONFIG = window.SCHEDULE_HUB_CONFIG || { url: "", key: "" };</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+:root { --bg: #060a13; --panel: #0d1626; --fg: #e6efff; --dim: #8fa3c7; --acc: #2bc4ff; --work: #37e59b; --sp: #ff5f6d; --line: #1b2a45; --input: #0a1424; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: radial-gradient(60vw 55vh at 10% 6%, rgba(43,196,255,.16), transparent 70%), radial-gradient(55vw 50vh at 92% 88%, rgba(255,92,200,.12), transparent 70%), var(--bg); color: var(--fg); font-family: "Chakra Petch", system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; padding: 20px; }
+#rain { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: .35; filter: blur(1.3px); }
+.card { position: relative; z-index: 1; width: min(420px, 100%); padding: 28px 24px 22px; border-radius: 18px; border: 1px solid rgba(255,255,255,.14); background: linear-gradient(145deg, rgba(255,255,255,.07), rgba(255,255,255,0) 55%), rgba(13,22,38,.66); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 14px 40px rgba(0,0,0,.45); }
+.logo { position: relative; width: 96px; height: 96px; margin: 0 auto 6px; filter: drop-shadow(0 0 6px rgba(43,196,255,.4)); }
+.logo svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.logo svg * { fill: none; stroke: var(--acc); }
+.logo .r1 { stroke-width: 1.5; stroke-dasharray: 38 3 6 3 20 3 6 3 38 3 6 3 20 3 6 3; }
+.logo .r2 { stroke-width: .8; opacity: .45; } .logo .tr { stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; } .logo .nd { fill: var(--acc); stroke: none; }
+.logo .sweep { stroke: var(--work); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 26 182; transform-origin: 40px 40px; animation: sp 5s linear infinite; }
+@keyframes sp { to { transform: rotate(360deg); } }
+.logo b { position: absolute; inset: 13.75%; border-radius: 50%; display: grid; place-items: center; background: #101c33; color: var(--acc); font: 800 34px "JetBrains Mono", monospace; }
+h1 { margin: 6px 0 2px; text-align: center; font-size: 22px; letter-spacing: .06em; text-transform: uppercase; }
+.sub { text-align: center; color: var(--dim); font-family: "JetBrains Mono", monospace; font-size: 11px; letter-spacing: .2em; margin-bottom: 16px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.tabs button { padding: 10px; border: 1px solid var(--line); background: var(--input); color: var(--dim); font: 700 12px "Chakra Petch", sans-serif; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; border-radius: 8px; }
+.tabs button.on { color: #04141c; background: var(--acc); border-color: var(--acc); }
+label { display: block; margin: 10px 0; font: 500 10px "JetBrains Mono", monospace; letter-spacing: .16em; color: var(--dim); text-transform: uppercase; }
+input { display: block; width: 100%; margin-top: 5px; padding: 12px; background: var(--input); color: var(--fg); border: 1px solid #263a5e; border-left: 3px solid var(--acc); border-radius: 6px; font: 500 15px "JetBrains Mono", monospace; letter-spacing: 0; text-transform: none; }
+input:focus { outline: none; box-shadow: 0 0 0 3px rgba(43,196,255,.18); border-color: var(--acc); }
+.pw { position: relative; } .pw button { position: absolute; right: 6px; bottom: 6px; padding: 6px 10px; background: transparent; border: 0; color: var(--dim); font: 700 11px "JetBrains Mono", monospace; cursor: pointer; }
+.go { width: 100%; margin-top: 8px; padding: 13px; border: 0; border-radius: 8px; background: var(--acc); color: #04141c; font: 700 14px "Chakra Petch", sans-serif; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+.go:disabled { opacity: .6; cursor: wait; }
+.msg { min-height: 20px; margin: 10px 0 0; font-size: 13px; color: var(--sp); white-space: pre-wrap; } .msg.ok { color: var(--work); }
+.note { margin: 14px 0 0; text-align: center; color: var(--dim); font-size: 12px; line-height: 1.5; } .note a { color: var(--acc); }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .logo .sweep { animation: none; } }
+</style></head>
+<body>
+<canvas id="rain" aria-hidden="true"></canvas>
+<main class="card">
+  <div class="logo"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="r2" cx="40" cy="40" r="30.5"/><circle class="r1" cx="40" cy="40" r="33"/><circle class="sweep" cx="40" cy="40" r="33"/><path class="tr" d="M16.7 16.7 L9 9 H4 M63.3 16.7 L71 9 V4 M16.7 63.3 L9 71 V76 M63.3 63.3 L71 71 H76 M40 7 V2 M40 73 V78 M7 40 H2 M73 40 H78"/><circle class="nd" cx="4" cy="9" r="1.7"/><circle class="nd" cx="71" cy="4" r="1.7"/><circle class="nd" cx="9" cy="76" r="1.7"/><circle class="nd" cx="76" cy="71" r="1.7"/></svg><b>S</b></div>
+  <h1>Schedule Hub</h1><div class="sub">SIGN IN TO CONTINUE</div>
+  <div class="tabs" role="tablist"><button type="button" id="tIn" class="on" role="tab">Sign in</button><button type="button" id="tUp" role="tab">Create account</button></div>
+  <form id="f" autocomplete="on" novalidate>
+    <label>Username<input id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="e.g. juan.cruz"></label>
+    <label class="pw">Password<input id="p" name="password" type="password" autocomplete="current-password" maxlength="72"><button type="button" id="eye" aria-label="Show password">SHOW</button></label>
+    <label id="c2" hidden>Repeat password<input id="p2" type="password" autocomplete="new-password" maxlength="72"></label>
+    <button type="submit" class="go" id="go">Sign in</button>
+  </form>
+  <p class="msg" id="msg" role="status"></p>
+  <p class="note" id="note">Username: 3 to 20 letters, numbers, dot, dash or underscore. There is no email, so keep your password safe: it cannot be reset.</p>
+</main>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, CFG = window.SCHEDULE_HUB_CONFIG || {}, mode = 'in', client = null;
+  var DOMAIN = '@users.schedulehub.app';
+  function msg(t, ok) { $('msg').textContent = t || ''; $('msg').className = 'msg' + (ok ? ' ok' : ''); }
+  function setMode(m) {
+    mode = m; $('tIn').classList.toggle('on', m === 'in'); $('tUp').classList.toggle('on', m === 'up');
+    $('c2').hidden = m === 'in'; $('go').textContent = m === 'in' ? 'Sign in' : 'Create account'; $('p').autocomplete = m === 'in' ? 'current-password' : 'new-password'; msg('');
+  }
+  $('tIn').onclick = function () { setMode('in'); }; $('tUp').onclick = function () { setMode('up'); };
+  $('eye').onclick = function () { var s = $('p').type === 'password'; $('p').type = s ? 'text' : 'password'; $('p2').type = $('p').type; $('eye').textContent = s ? 'HIDE' : 'SHOW'; };
+  function loadScript(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('load')); }; document.head.appendChild(s); }); }
+  async function init() {
+    if (!(CFG.url && CFG.key)) { $('go').disabled = true; msg('Online accounts are not set up on this site yet. Fill in config.js.'); $('note').innerHTML = '<a href="index.html">Open the app without an account</a>'; return; }
+    try {
+      if (!window.supabase) await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
+      client = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+      var cur = await client.auth.getSession(); if (cur && cur.data && cur.data.session) location.replace('index.html');
+    } catch (e) { $('go').disabled = true; msg('Cannot reach the server. Check your internet and reload.'); }
+  }
+  $('f').addEventListener('submit', async function (e) {
+    e.preventDefault(); if (!client) return;
+    var u = $('u').value.trim().toLowerCase(), pw = $('p').value;
+    if (!/^[a-z0-9._-]{3,20}$/.test(u)) { msg('Username must be 3 to 20 characters: letters, numbers, dot, dash or underscore.'); return; }
+    if (pw.length < 6) { msg('Password needs at least 6 characters.'); return; }
+    if (mode === 'up' && pw !== $('p2').value) { msg('The two passwords do not match.'); return; }
+    $('go').disabled = true; msg(mode === 'in' ? 'Signing in…' : 'Creating your account…', true);
+    try {
+      var r = mode === 'in' ? await client.auth.signInWithPassword({ email: u + DOMAIN, password: pw })
+        : await client.auth.signUp({ email: u + DOMAIN, password: pw, options: { data: { username: u } } });
+      if (r.error) {
+        var m = String(r.error.message || '');
+        msg(/invalid login/i.test(m) ? 'Wrong username or password.' : /already|registered/i.test(m) ? 'That username is already taken.' : /rate|too many|security purposes/i.test(m) ? 'Too many tries. Wait a minute and try again.' : /confirm/i.test(m) ? 'This account still needs email confirmation. Ask the site owner to turn off "Confirm email" in Supabase.' : m);
+      } else if (!r.data || !r.data.session) {
+        msg('Account created, but Supabase is still asking for email confirmation. The site owner must turn off "Confirm email" (Authentication > Providers > Email).');
+      } else { msg('Welcome!', true); location.replace('index.html'); return; }
+    } catch (err) { msg('Something went wrong. Try again.'); }
+    $('go').disabled = false;
+  });
+  /* soft matrix rain */
+  var cv = $('rain'), cx = cv.getContext('2d'), W, H, cols = [], FS = 14;
+  function size() { W = cv.width = Math.ceil(innerWidth * 0.75); H = cv.height = Math.ceil(innerHeight * 0.75); cols = []; for (var x = FS / 2; x < W; x += FS * 1.7) cols.push({ x: x, y: -Math.random() * (H / FS), v: .35 + Math.random() * .75 }); }
+  function frame() { cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = 'rgba(0,0,0,.14)'; cx.fillRect(0, 0, W, H); cx.globalCompositeOperation = 'source-over'; cx.font = '700 ' + FS + 'px monospace'; cx.textAlign = 'center';
+    cols.forEach(function (k) { var y = k.y * FS; cx.fillStyle = '#2dff7c'; cx.fillText(String(Math.floor(Math.random() * 10)), k.x, y); cx.fillStyle = 'rgba(240,255,245,.85)'; cx.fillText(String(Math.floor(Math.random() * 10)), k.x, y); k.y += k.v; if (y > H && Math.random() > .96) { k.y = -Math.random() * 12; k.v = .35 + Math.random() * .75; } }); }
+  if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { size(); window.addEventListener('resize', size); setInterval(function () { if (!document.hidden) frame(); }, 60); } else cv.hidden = true;
+  init();
+})();
+</script>
+</body></html>
