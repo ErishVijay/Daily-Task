@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Schedule Hub</title>
-<script>window.SCHEDULE_HUB_CONFIG = window.SCHEDULE_HUB_CONFIG || { url: "https://gtutxbgzzxdanpzjebrg.supabase.co", key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd0dXR4Ymd6enhkYW5wemplYnJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MTc0OTEsImV4cCI6MjExMjA5MzQ5MX0.HEPNjrfuZ2E3Gvwfz3jJAEVI6tbn_WwXUPwftXfFBoA" };</script>
-<style>html{scroll-padding-top:env(safe-area-inset-top,0px)}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<script src="config.js"></script>
+<script>window.SCHEDULE_HUB_CONFIG = window.SCHEDULE_HUB_CONFIG || { url: "", key: "" }; if (SCHEDULE_HUB_CONFIG.url && SCHEDULE_HUB_CONFIG.key) document.documentElement.classList.add("gate");</script>
+<style>html.gate body{visibility:hidden}html{scroll-padding-top:env(safe-area-inset-top,0px)}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
@@ -664,8 +665,6 @@ body.glass.tilt .panel { transform: perspective(900px) rotateX(var(--rx, 0deg)) 
 .sg .c span { display: block; overflow-wrap: anywhere; }
 @media (max-width: 560px) { .sg .c { font-size: 9px; padding: 3px; } }
 
-.au-l { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
-.au-l input { padding: 10px; background: var(--input); color: var(--fg); border: 1px solid var(--line-2); font-size: 14px; letter-spacing: 0; text-transform: none; }
 button.sync { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
 #slipPanel, #schedUp, a[href="#files"], #view-files { display: none !important; }
 </style>
@@ -682,7 +681,7 @@ button.sync { background: none; border: 0; color: inherit; font: inherit; cursor
       <a href="#files" data-nav="files">Files</a>
       <a href="#settings" data-nav="settings">Settings</a>
     </nav>
-    <button type="button" class="sync" id="sync" aria-label="Account and cloud save"><i></i><span id="syncTxt">LOCAL ONLY</span></button>
+    <button type="button" class="sync" id="sync" aria-label="Account"><i></i><span id="syncTxt">LOCAL ONLY</span></button>
   </header>
 
   <main>
@@ -786,14 +785,10 @@ button.sync { background: none; border: 0; color: inherit; font: inherit; cursor
 </div></div>
 <div id="authDlg" class="dlg" hidden><div class="dlg-box" role="dialog" aria-modal="true" aria-labelledby="auT">
   <div class="dlg-bar"><i></i><span>ACCOUNT</span></div>
-  <h3 id="auT">Sign in to save online</h3>
-  <p class="meta" id="auInfo">Your schedule and DTR are saved to your own account and only you can read them. Salary stays on this device.</p>
-  <div id="auForm"><label class="au-l">Email<input type="email" id="auEmail" autocomplete="email"></label>
-  <label class="au-l">Password<input type="password" id="auPass" autocomplete="current-password"></label>
-  <div class="dlg-btns" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="btn primary" data-au="in">Sign in</button><button type="button" class="btn" data-au="up">Create account</button><button type="button" class="btn" data-au="link">Email me a link</button></div></div>
-  <div id="auOut" hidden><p id="auWho" class="meta"></p><div class="dlg-btns" style="justify-content:flex-start"><button type="button" class="btn danger" data-au="out">Sign out</button></div></div>
-  <pre id="auMsg" class="slip-status"></pre>
-  <div class="dlg-btns"><button type="button" class="btn" data-au="close">Close</button></div>
+  <h3 id="auT">Signed in</h3>
+  <p class="meta" id="auWho"></p>
+  <p class="meta">Your schedule and DTR are saved to your account and only you can read them. Salary stays on this device.</p>
+  <div class="dlg-btns"><button type="button" class="btn" data-au="close">Close</button><button type="button" class="btn danger" data-au="out">Sign out</button></div>
 </div></div>
 <div id="toast" hidden></div>
 
@@ -1330,7 +1325,7 @@ var DtrXlsx = (function () {
   function setSync(mode) {
     var el = $('sync');
     el.className = 'sync' + (mode === 'cloud' ? ' cloud' : mode === 'error' ? ' error' : '');
-    $('syncTxt').textContent = mode === 'cloud' ? 'CLOUD SYNC' : mode === 'error' ? 'SYNC ERROR' : mode === 'signin' ? 'SIGN IN' : 'LOCAL ONLY';
+    $('syncTxt').textContent = mode === 'cloud' ? (SB.name ? SB.name.toUpperCase() : 'CLOUD SYNC') : mode === 'error' ? 'SYNC ERROR' : mode === 'signin' ? 'SIGN IN' : 'LOCAL ONLY';
   }
   function docData(path) { return path === 'app/settings' ? S.settings : S.months[path.slice(4)]; }
   function persist(path) {
@@ -1373,22 +1368,12 @@ var DtrXlsx = (function () {
   }
 
 
-  /* ---------- Supabase account + cloud save ---------- */
-  var SB = { client: null, uid: '', email: '' };
+  /* ---------- account (username + password) and cloud save ---------- */
+  var SB = { client: null, uid: '', name: '' };
   var SBCFG = window.SCHEDULE_HUB_CONFIG || {};
   function sbOn() { return !!(SBCFG.url && SBCFG.key); }
-  function auMsg(m) { var e = $('auMsg'); if (e) e.textContent = m || ''; }
-  function auRender() {
-    var inn = !!SB.uid;
-    $('auForm').hidden = inn; $('auOut').hidden = !inn;
-    $('auT').textContent = inn ? 'Cloud save is on' : 'Sign in to save online';
-    $('auWho').textContent = inn ? 'Signed in as ' + SB.email + '. Your schedule and DTR sync to your account. Salary stays on this device.' : '';
-  }
-  function openAuth() {
-    if (!sbOn()) { toast('Cloud save is not set up on this site yet.'); return; }
-    auMsg(''); auRender(); $('authDlg').hidden = false;
-    var f = SB.uid ? $('auOut').querySelector('button') : $('auEmail'); if (f) f.focus();
-  }
+  function nameOf(email) { return String(email || '').split('@')[0]; }
+  function ungate() { document.documentElement.classList.remove('gate'); }
   function loadScriptSb(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('load')); }; document.head.appendChild(s); }); }
   var SB_ADAPTER = {
     doc: function (path) {
@@ -1409,11 +1394,15 @@ var DtrXlsx = (function () {
       } else if (local && Object.keys(local).length) { flush(p); }
     });
   }
+  function wipeLocal() {
+    S.settings = JSON.parse(JSON.stringify(FRESH_SETTINGS)); S.months = {};
+    try { localStorage.removeItem(LSK); } catch (e) { /* ignore */ }
+  }
   async function onSignedIn(session) {
     var u = session.user, prev = ''; try { prev = localStorage.getItem(LSK + '-uid') || ''; } catch (e) { /* ignore */ }
-    if (prev && prev !== u.id) { wipeLocal(); }
+    if (prev && prev !== u.id) wipeLocal();
     try { localStorage.setItem(LSK + '-uid', u.id); } catch (e) { /* ignore */ }
-    SB.uid = u.id; SB.email = u.email || ''; DBH = SB_ADAPTER;
+    SB.uid = u.id; SB.name = nameOf(u.email); DBH = SB_ADAPTER;
     try {
       var r = await SB.client.from('docs').select('path,data');
       if (r.error) throw r.error;
@@ -1421,54 +1410,29 @@ var DtrXlsx = (function () {
       mergeRows(map);
       if (migrateLeaves()) persist('app/settings');
       setSync('cloud'); renderAll();
-      auMsg(''); $('authDlg').hidden = true;
     } catch (e) { setSync('error'); toast('Could not load your online data.'); }
-  }
-  function wipeLocal() {
-    S.settings = JSON.parse(JSON.stringify(FRESH_SETTINGS)); S.months = {};
-    try { localStorage.removeItem(LSK); } catch (e) { /* ignore */ }
-  }
-  function onSignedOut() {
-    SB.uid = ''; SB.email = ''; DBH = null; wipeLocal();
-    try { localStorage.removeItem(LSK + '-uid'); } catch (e) { /* ignore */ }
-    S.mi = 0; var today = keyOf(phNow()); for (var i = 0; i < MONTHS.length; i++) if (today.slice(0, 7) === monthKeyOf(i)) S.mi = i;
-    S.selected = defaultSelected(S.mi); setSync('signin'); renderAll();
   }
   async function initSb() {
     if (!sbOn()) return;
-    setSync('signin');
     try {
       if (!window.supabase) await loadScriptSb('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
-      SB.client = window.supabase.createClient(SBCFG.url, SBCFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+      SB.client = window.supabase.createClient(SBCFG.url, SBCFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+      var cur = await SB.client.auth.getSession(), ses = cur && cur.data && cur.data.session;
+      if (!ses) { location.replace('login.html'); return; }
+      ungate(); onSignedIn(ses);
       SB.client.auth.onAuthStateChange(function (ev, session) {
-        if (session && session.user) { if (session.user.id !== SB.uid) setTimeout(function () { onSignedIn(session); }, 0); }
-        else if (ev === 'SIGNED_OUT') onSignedOut();
+        if (ev === 'SIGNED_OUT' || !session) { wipeLocal(); try { localStorage.removeItem(LSK + '-uid'); } catch (e) { /* ignore */ } location.replace('login.html'); }
       });
-      var cur = await SB.client.auth.getSession();
-      if (cur && cur.data && cur.data.session) { if (!SB.uid) onSignedIn(cur.data.session); }
-    } catch (e) { setSync('local'); }
+    } catch (e) { ungate(); setSync('local'); }
   }
   document.addEventListener('click', async function (e) {
     var t = e.target.closest && e.target.closest('#sync,[data-au],#authDlg');
     if (!t) return;
-    if (t.id === 'sync') { openAuth(); return; }
+    if (t.id === 'sync') { if (!sbOn() || !SB.uid) { toast(sbOn() ? 'Not signed in.' : 'Online accounts are not set up on this site.'); return; } $('auWho').textContent = 'Signed in as ' + SB.name + '.'; $('authDlg').hidden = false; return; }
     if (t.id === 'authDlg') { if (e.target === t) t.hidden = true; return; }
-    var a = t.getAttribute('data-au'), em = $('auEmail').value.trim(), pw = $('auPass').value;
+    var a = t.getAttribute('data-au');
     if (a === 'close') { $('authDlg').hidden = true; return; }
-    if (!SB.client) { auMsg('Cloud save is not ready. Check your internet and reload.'); return; }
-    try {
-      if (a === 'out') { await SB.client.auth.signOut(); $('authDlg').hidden = true; toast('Signed out. This device was cleared.'); return; }
-      if (!/^\S+@\S+\.\S+$/.test(em)) { auMsg('Type a valid email.'); return; }
-      if (a === 'link') {
-        auMsg('Sending…'); var r1 = await SB.client.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } });
-        auMsg(r1.error ? r1.error.message : 'Check your email and open the link.'); return;
-      }
-      if (pw.length < 6) { auMsg('Password needs at least 6 characters.'); return; }
-      auMsg('Please wait…');
-      if (a === 'in') { var r2 = await SB.client.auth.signInWithPassword({ email: em, password: pw }); if (r2.error) auMsg(r2.error.message); }
-      else { var r3 = await SB.client.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: location.origin + location.pathname } });
-        if (r3.error) auMsg(r3.error.message); else if (!r3.data.session) auMsg('Account created. Check your email to confirm, then sign in.'); }
-    } catch (err) { auMsg('Something went wrong. Try again.'); }
+    if (a === 'out' && SB.client) { try { await SB.client.auth.signOut(); } catch (err) { /* ignore */ } wipeLocal(); try { localStorage.removeItem(LSK + '-uid'); } catch (err) { /* ignore */ } location.replace('login.html'); }
   });
 
   /* ---------- toast ---------- */
