@@ -1,4 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Schedule Hub</title>
+<script>window.SCHEDULE_HUB_CONFIG = window.SCHEDULE_HUB_CONFIG || { url: "", key: "" };</script>
 <style>html{scroll-padding-top:env(safe-area-inset-top,0px)}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -650,7 +651,23 @@ body.glass .panel .panel, body.glass .panel .stat, body.glass .panel .prow, body
 body.glass.tilt .panel { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.14s ease-out; }
 @media (prefers-reduced-motion: reduce) { body.glass.tilt .panel { transform: none; } }
 
-#slipPanel, a[href="#files"], #view-files { display: none !important; }
+.sched-up summary { cursor: pointer; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 13px; }
+.sched-up summary small { font-weight: 400; color: var(--dim); text-transform: none; letter-spacing: 0; margin-left: 8px; }
+.sch-mo { display: flex; flex-direction: column; gap: 4px; font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
+.sch-mo select { padding: 9px 10px; background: var(--input); color: var(--fg); border: 1px solid var(--line-2); font-family: var(--f-mono); }
+.sg { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+.sg .h { font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.1em; color: var(--dim); text-align: center; }
+.sg .c { border: 1px solid var(--line-2); padding: 4px 4px 5px; min-width: 0; font-family: var(--f-mono); font-size: 10px; line-height: 1.25; background: var(--input); }
+.sg .c b { display: block; font-size: 12px; }
+.sg .c.w { border-color: var(--work); color: var(--work); } .sg .c.o { border-color: var(--off); color: var(--off); }
+.sg .c.l { border-color: var(--vl); color: var(--vl); } .sg .c.n { opacity: 0.35; }
+.sg .c span { display: block; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .sg .c { font-size: 9px; padding: 3px; } }
+
+.au-l { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
+.au-l input { padding: 10px; background: var(--input); color: var(--fg); border: 1px solid var(--line-2); font-size: 14px; letter-spacing: 0; text-transform: none; }
+button.sync { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+#slipPanel, #schedUp, a[href="#files"], #view-files { display: none !important; }
 </style>
 </head><body>
 
@@ -665,7 +682,7 @@ body.glass.tilt .panel { transform: perspective(900px) rotateX(var(--rx, 0deg)) 
       <a href="#files" data-nav="files">Files</a>
       <a href="#settings" data-nav="settings">Settings</a>
     </nav>
-    <div class="sync" id="sync"><i></i><span id="syncTxt">LOCAL ONLY</span></div>
+    <button type="button" class="sync" id="sync" aria-label="Account and cloud save"><i></i><span id="syncTxt">LOCAL ONLY</span></button>
   </header>
 
   <main>
@@ -674,6 +691,14 @@ body.glass.tilt .panel { transform: perspective(900px) rotateX(var(--rx, 0deg)) 
         <div class="cal-main">
           <div class="tabs" id="tabsCal"></div>
           <div class="stats" id="stats"></div>
+          <details class="panel sched-up" id="schedUp"><summary>Upload schedule picture <small>auto-set work days, D-off and leave</small></summary>
+            <p class="meta" style="margin:10px 0">Upload a picture or PDF of your schedule. Claude reads it, you check it, and the days of that month are set for you.</p>
+            <div class="ev-form big"><label class="sch-mo">Month<select id="schMonth" aria-label="Month in the picture"></select></label>
+              <input type="file" id="schFile" accept="application/pdf,image/*" multiple>
+              <button type="button" class="btn primary" id="btnSchRead" data-act="sch-read">Read schedule</button>
+              <button type="button" class="btn" id="btnSchStop" data-act="sch-stop" hidden>Stop</button></div>
+            <pre id="schStatus" class="slip-status"></pre><div id="schReview"></div>
+          </details>
           <div id="calNote"></div>
           <div class="calhead"><span id="calTitle"></span></div>
           <div class="grid" id="grid"></div>
@@ -758,6 +783,17 @@ body.glass.tilt .panel { transform: perspective(900px) rotateX(var(--rx, 0deg)) 
   <h3 id="dlgT"></h3><div id="dlgB"></div>
   <div class="dlg-q">Continue to reset?</div>
   <div class="dlg-btns"><button type="button" class="btn" id="dlgNo">No</button><button type="button" class="btn danger" id="dlgYes">Yes, reset</button></div>
+</div></div>
+<div id="authDlg" class="dlg" hidden><div class="dlg-box" role="dialog" aria-modal="true" aria-labelledby="auT">
+  <div class="dlg-bar"><i></i><span>ACCOUNT</span></div>
+  <h3 id="auT">Sign in to save online</h3>
+  <p class="meta" id="auInfo">Your schedule and DTR are saved to your own account and only you can read them. Salary stays on this device.</p>
+  <div id="auForm"><label class="au-l">Email<input type="email" id="auEmail" autocomplete="email"></label>
+  <label class="au-l">Password<input type="password" id="auPass" autocomplete="current-password"></label>
+  <div class="dlg-btns" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="btn primary" data-au="in">Sign in</button><button type="button" class="btn" data-au="up">Create account</button><button type="button" class="btn" data-au="link">Email me a link</button></div></div>
+  <div id="auOut" hidden><p id="auWho" class="meta"></p><div class="dlg-btns" style="justify-content:flex-start"><button type="button" class="btn danger" data-au="out">Sign out</button></div></div>
+  <pre id="auMsg" class="slip-status"></pre>
+  <div class="dlg-btns"><button type="button" class="btn" data-au="close">Close</button></div>
 </div></div>
 <div id="toast" hidden></div>
 
@@ -1041,6 +1077,7 @@ var DtrXlsx = (function () {
     view: 'calendar', mi: 0, selected: null
   };
 
+  var FRESH_SETTINGS = JSON.parse(JSON.stringify(S.settings));
   var LEAVE = { sl: { code: 'SL', name: 'Sick Leave' }, vl: { code: 'VL', name: 'Vacation Leave' }, ll: { code: 'LL', name: 'Loyalty Leave' } };
   function isLeave(sh) { return sh.type === 'sl' || sh.type === 'vl' || sh.type === 'll'; }
   function isDtrDay(sh) { return sh.type === 'work' || isLeave(sh); }
@@ -1293,7 +1330,7 @@ var DtrXlsx = (function () {
   function setSync(mode) {
     var el = $('sync');
     el.className = 'sync' + (mode === 'cloud' ? ' cloud' : mode === 'error' ? ' error' : '');
-    $('syncTxt').textContent = mode === 'cloud' ? 'CLOUD SYNC' : mode === 'error' ? 'SYNC ERROR' : 'LOCAL ONLY';
+    $('syncTxt').textContent = mode === 'cloud' ? 'CLOUD SYNC' : mode === 'error' ? 'SYNC ERROR' : mode === 'signin' ? 'SIGN IN' : 'LOCAL ONLY';
   }
   function docData(path) { return path === 'app/settings' ? S.settings : S.months[path.slice(4)]; }
   function persist(path) {
@@ -1334,6 +1371,105 @@ var DtrXlsx = (function () {
       });
     }).catch(function () { setSync('local'); });
   }
+
+
+  /* ---------- Supabase account + cloud save ---------- */
+  var SB = { client: null, uid: '', email: '' };
+  var SBCFG = window.SCHEDULE_HUB_CONFIG || {};
+  function sbOn() { return !!(SBCFG.url && SBCFG.key); }
+  function auMsg(m) { var e = $('auMsg'); if (e) e.textContent = m || ''; }
+  function auRender() {
+    var inn = !!SB.uid;
+    $('auForm').hidden = inn; $('auOut').hidden = !inn;
+    $('auT').textContent = inn ? 'Cloud save is on' : 'Sign in to save online';
+    $('auWho').textContent = inn ? 'Signed in as ' + SB.email + '. Your schedule and DTR sync to your account. Salary stays on this device.' : '';
+  }
+  function openAuth() {
+    if (!sbOn()) { toast('Cloud save is not set up on this site yet.'); return; }
+    auMsg(''); auRender(); $('authDlg').hidden = false;
+    var f = SB.uid ? $('auOut').querySelector('button') : $('auEmail'); if (f) f.focus();
+  }
+  function loadScriptSb(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('load')); }; document.head.appendChild(s); }); }
+  var SB_ADAPTER = {
+    doc: function (path) {
+      return { set: function (obj) {
+        var data = obj;
+        if (path === 'app/settings') { data = Object.assign({}, obj); delete data.salary; delete data.files; }
+        return SB.client.from('docs').upsert({ user_id: SB.uid, path: path, data: data, updated_at: new Date().toISOString() }, { onConflict: 'user_id,path' }).then(function (r) { if (r.error) throw r.error; });
+      } };
+    }
+  };
+  function mergeRows(map) {
+    var paths = ['app/settings'].concat(MONTHS.map(function (_, i) { return 'dtr/' + monthKeyOf(i); }));
+    paths.forEach(function (p) {
+      var cloud = map[p] || null, local = docData(p);
+      if (cloud && (!local || (cloud.updatedAt || 0) >= (local.updatedAt || 0))) {
+        if (p === 'app/settings') S.settings = Object.assign(S.settings, clone(cloud));
+        else S.months[p.slice(4)] = clone(cloud);
+      } else if (local && Object.keys(local).length) { flush(p); }
+    });
+  }
+  async function onSignedIn(session) {
+    var u = session.user, prev = ''; try { prev = localStorage.getItem(LSK + '-uid') || ''; } catch (e) { /* ignore */ }
+    if (prev && prev !== u.id) { wipeLocal(); }
+    try { localStorage.setItem(LSK + '-uid', u.id); } catch (e) { /* ignore */ }
+    SB.uid = u.id; SB.email = u.email || ''; DBH = SB_ADAPTER;
+    try {
+      var r = await SB.client.from('docs').select('path,data');
+      if (r.error) throw r.error;
+      var map = {}; (r.data || []).forEach(function (x) { map[x.path] = x.data; });
+      mergeRows(map);
+      if (migrateLeaves()) persist('app/settings');
+      setSync('cloud'); renderAll();
+      auMsg(''); $('authDlg').hidden = true;
+    } catch (e) { setSync('error'); toast('Could not load your online data.'); }
+  }
+  function wipeLocal() {
+    S.settings = JSON.parse(JSON.stringify(FRESH_SETTINGS)); S.months = {};
+    try { localStorage.removeItem(LSK); } catch (e) { /* ignore */ }
+  }
+  function onSignedOut() {
+    SB.uid = ''; SB.email = ''; DBH = null; wipeLocal();
+    try { localStorage.removeItem(LSK + '-uid'); } catch (e) { /* ignore */ }
+    S.mi = 0; var today = keyOf(phNow()); for (var i = 0; i < MONTHS.length; i++) if (today.slice(0, 7) === monthKeyOf(i)) S.mi = i;
+    S.selected = defaultSelected(S.mi); setSync('signin'); renderAll();
+  }
+  async function initSb() {
+    if (!sbOn()) return;
+    setSync('signin');
+    try {
+      if (!window.supabase) await loadScriptSb('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
+      SB.client = window.supabase.createClient(SBCFG.url, SBCFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+      SB.client.auth.onAuthStateChange(function (ev, session) {
+        if (session && session.user) { if (session.user.id !== SB.uid) setTimeout(function () { onSignedIn(session); }, 0); }
+        else if (ev === 'SIGNED_OUT') onSignedOut();
+      });
+      var cur = await SB.client.auth.getSession();
+      if (cur && cur.data && cur.data.session) { if (!SB.uid) onSignedIn(cur.data.session); }
+    } catch (e) { setSync('local'); }
+  }
+  document.addEventListener('click', async function (e) {
+    var t = e.target.closest && e.target.closest('#sync,[data-au],#authDlg');
+    if (!t) return;
+    if (t.id === 'sync') { openAuth(); return; }
+    if (t.id === 'authDlg') { if (e.target === t) t.hidden = true; return; }
+    var a = t.getAttribute('data-au'), em = $('auEmail').value.trim(), pw = $('auPass').value;
+    if (a === 'close') { $('authDlg').hidden = true; return; }
+    if (!SB.client) { auMsg('Cloud save is not ready. Check your internet and reload.'); return; }
+    try {
+      if (a === 'out') { await SB.client.auth.signOut(); $('authDlg').hidden = true; toast('Signed out. This device was cleared.'); return; }
+      if (!/^\S+@\S+\.\S+$/.test(em)) { auMsg('Type a valid email.'); return; }
+      if (a === 'link') {
+        auMsg('Sending…'); var r1 = await SB.client.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } });
+        auMsg(r1.error ? r1.error.message : 'Check your email and open the link.'); return;
+      }
+      if (pw.length < 6) { auMsg('Password needs at least 6 characters.'); return; }
+      auMsg('Please wait…');
+      if (a === 'in') { var r2 = await SB.client.auth.signInWithPassword({ email: em, password: pw }); if (r2.error) auMsg(r2.error.message); }
+      else { var r3 = await SB.client.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: location.origin + location.pathname } });
+        if (r3.error) auMsg(r3.error.message); else if (!r3.data.session) auMsg('Account created. Check your email to confirm, then sign in.'); }
+    } catch (err) { auMsg('Something went wrong. Try again.'); }
+  });
 
   /* ---------- toast ---------- */
   var toastTimer;
@@ -2078,6 +2214,118 @@ var DtrXlsx = (function () {
   })();
 
 
+
+  /* ---------- upload a schedule picture ---------- */
+  var SCH = { days: null, month: '', busy: false, ctl: null, log: [], files: 0 };
+  var SCH_PROMPT = 'You read work schedule pictures. The image shows a monthly calendar or a list of days with shifts. Return ONLY JSON like {"month":"YYYY-MM","days":[{"d":1,"t":"work","s":"06:00","e":"15:00"}]}. ' +
+    'Rules: one entry for every day of ONE month that is visible; ignore greyed days from other months. t is one of work, off, sl, vl, ll. ' +
+    'D-OFF, DAY OFF, OFF, REST DAY, RD or a clearly empty off cell = off. A time range such as 6:00-15:00 or 6AM-3PM = work, with s and e in 24-hour HH:MM (Philippine time). ' +
+    'SL = sick leave, VL = vacation leave, LL = loyalty leave. If a work day shows no time, use t work and leave s and e empty. A holiday name alone does not change the day. ' +
+    'Set month to the month shown in the picture header, or empty if you cannot see it. Do not invent days. If it is not a schedule, return {"month":"","days":[]}.';
+  function schLog(m) { SCH.log.push(m); var el = $('schStatus'); if (el) el.textContent = SCH.log.slice(-5).join('\n'); }
+  function fixT(v) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '').trim()); if (!m || +m[1] > 23 || +m[2] > 59) return ''; return (m[1].length < 2 ? '0' : '') + m[1] + ':' + m[2]; }
+  function normSched(o, month) {
+    var mo = /^\d{4}-\d{2}$/.test(String(o && o.month || '')) ? o.month : month;
+    var idx = MONTHS.map(function (x, i) { return monthKeyOf(i); }).indexOf(mo);
+    if (idx < 0) { mo = month; idx = MONTHS.map(function (x, i) { return monthKeyOf(i); }).indexOf(mo); }
+    var y = +mo.slice(0, 4), mi = +mo.slice(5, 7) - 1, dim = new Date(y, mi + 1, 0).getDate(), out = {};
+    ((o && o.days) || []).forEach(function (r) {
+      var d = parseInt(r && r.d, 10), t = String(r && r.t || '').toLowerCase();
+      if (!(d >= 1 && d <= dim) || ['work', 'off', 'sl', 'vl', 'll'].indexOf(t) < 0) return;
+      out[d] = { t: t, s: fixT(r.s), e: fixT(r.e) };
+      if (out[d].s && out[d].e && toMin(out[d].e) <= toMin(out[d].s)) { out[d].s = ''; out[d].e = ''; }
+    });
+    return { month: mo, days: out };
+  }
+  async function readSchedFiles(files) {
+    if (SCH.busy || !files.length) return;
+    SCH.busy = true; SCH.log = []; SCH.ctl = new AbortController(); SCH.days = null; renderSched();
+    var picked = $('schMonth').value;
+    try {
+      var sample = window.claude && window.claude.use ? await window.claude.use('sample') : null;
+      if (!sample) throw new Error('Claude is not available here. Open this page inside Claude to read schedules.');
+      var lim = await sample.limits().catch(function () { return {}; });
+      if (!lim.images) throw new Error('This view cannot send pictures to Claude.');
+      var merged = {}, mo = picked;
+      for (var f = 0; f < files.length; f++) {
+        var file = files[f]; if (SCH.ctl.signal.aborted) break;
+        schLog('Preparing ' + file.name + '…');
+        var imgs = await fileToImages(file);
+        saveToFiles(file, 'schedule').catch(function () {});
+        for (var i = 0; i < imgs.length; i++) {
+          if (SCH.ctl.signal.aborted) break;
+          schLog('Claude is reading ' + imgs[i].label + ' (' + (i + 1) + '/' + imgs.length + ')…');
+          try {
+            var raw = await sample.json(SCH_PROMPT + ' The month should be ' + picked + ' unless the picture clearly shows another month.', { images: [imgs[i].blob], signal: SCH.ctl.signal });
+            var n = normSched(raw, picked);
+            if (Object.keys(n.days).length) { mo = n.month; Object.keys(n.days).forEach(function (d) { merged[d] = n.days[d]; }); }
+          } catch (e) {
+            if (e && e.code === 'cancelled') break;
+            if (e && (e.code === 'not_granted' || e.code === 'rate_limited')) throw new Error(e.code === 'not_granted' ? 'Allowing Claude was declined.' : 'Too many requests, try again in a minute.');
+            schLog('Could not read ' + imgs[i].label + '.');
+          }
+        }
+      }
+      var cnt = Object.keys(merged).length;
+      SCH.days = cnt ? merged : null; SCH.month = mo;
+      schLog(cnt ? 'Found ' + cnt + ' days. Check them below, then press Apply.' : 'No schedule found in the files.');
+    } catch (e) { schLog(e && e.message ? e.message : 'Something went wrong.'); }
+    SCH.busy = false; SCH.ctl = null; renderSched();
+  }
+  function schLabel(r) { return r.t === 'off' ? 'D-OFF' : r.t === 'work' ? (r.s && r.e ? r.s.replace(/^0/, '') + '–' + r.e.replace(/^0/, '') : 'WORK') : r.t.toUpperCase(); }
+  function renderSched() {
+    var el = $('schReview'); if (!el) return;
+    var b = $('btnSchRead'); if (b) b.disabled = SCH.busy;
+    var sp = $('btnSchStop'); if (sp) sp.hidden = !SCH.busy;
+    var st = $('schStatus'); if (st) st.textContent = SCH.log.slice(-5).join('\n');
+    if (!SCH.days) { el.innerHTML = ''; return; }
+    var y = +SCH.month.slice(0, 4), mi = +SCH.month.slice(5, 7) - 1, first = new Date(y, mi, 1).getDay(), dim = new Date(y, mi + 1, 0).getDate();
+    var w = 0, o = 0, l = 0, h = '';
+    ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(function (x) { h += '<div class="h">' + x + '</div>'; });
+    for (var i = 0; i < first; i++) h += '<div></div>';
+    for (var d = 1; d <= dim; d++) {
+      var r = SCH.days[d];
+      if (!r) { h += '<div class="c n"><b>' + d + '</b><span>–</span></div>'; continue; }
+      if (r.t === 'work') w++; else if (r.t === 'off') o++; else l++;
+      h += '<div class="c ' + (r.t === 'work' ? 'w' : r.t === 'off' ? 'o' : 'l') + '"><b>' + d + '</b><span>' + esc(schLabel(r)) + '</span></div>';
+    }
+    el.innerHTML = '<div class="sal-sub">' + MFULL[mi] + ' ' + y + ': ' + w + ' work, ' + o + ' D-off' + (l ? ', ' + l + ' leave' : '') + '</div><div class="sg">' + h + '</div>' +
+      '<p class="meta">Days shown with a dash were not in the picture and stay as they are. Work days without a time use ' + DEFAULT_SHIFT.start + '–' + DEFAULT_SHIFT.end + '.</p>' +
+      '<div class="actions"><button type="button" class="btn primary" data-act="sch-apply">Apply to ' + MFULL[mi] + '</button><button type="button" class="btn" data-act="sch-clear">Clear</button></div>';
+  }
+  function applySched() {
+    if (!SCH.days) return;
+    var ov = S.settings.overrides || (S.settings.overrides = {}), mo = SCH.month, n = 0;
+    Object.keys(SCH.days).forEach(function (d) {
+      var k = mo + '-' + (+d < 10 ? '0' : '') + d, r = SCH.days[d], b = baseShift(k), wasLeave = isLeave(shiftFor(k));
+      var lt = r.t === 'sl' || r.t === 'vl' || r.t === 'll' ? r.t : null;
+      var s = r.s || b.start || DEFAULT_SHIFT.start, e = r.e || b.end || DEFAULT_SHIFT.end;
+      var want = lt ? { type: lt, start: s, end: e } : r.t === 'work' ? { type: 'work', start: s, end: e } : { type: 'off' };
+      if (!lt && want.type === b.type && (want.type === 'off' || (want.start === b.start && want.end === b.end))) delete ov[k]; else ov[k] = want;
+      if (lt) applyLeave(k, lt); else if (wasLeave) clearLeave(k);
+      if (lt || wasLeave) touchDay(k);
+      n++;
+    });
+    persist('app/settings');
+    var idx = MONTHS.map(function (x, i) { return monthKeyOf(i); }).indexOf(mo); if (idx >= 0) { S.mi = idx; S.selected = defaultSelected(idx); }
+    SCH.days = null; SCH.log = []; $('schFile').value = ''; renderSched(); renderCalendar();
+    toast('Schedule applied to ' + n + ' days.');
+  }
+  function fillSchMonths() {
+    var sel = $('schMonth'); if (!sel || sel.options.length) return;
+    sel.innerHTML = MONTHS.map(function (m, i) { return '<option value="' + monthKeyOf(i) + '">' + MFULL[m.m] + ' ' + m.y + '</option>'; }).join('');
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#schedUp [data-act]'); if (!b) return;
+    var a = b.getAttribute('data-act');
+    if (a === 'sch-read') { var fl = $('schFile').files; if (!fl || !fl.length) { toast('Choose a picture or PDF first.'); return; } readSchedFiles(Array.prototype.slice.call(fl)); }
+    else if (a === 'sch-stop') { if (SCH.ctl) SCH.ctl.abort(); }
+    else if (a === 'sch-apply') applySched();
+    else if (a === 'sch-clear') { SCH.days = null; SCH.log = []; renderSched(); }
+  });
+  document.addEventListener('toggle', function (e) { if (e.target && e.target.id === 'schedUp' && e.target.open) { fillSchMonths(); var s = $('schMonth'); if (s) s.value = monthKeyOf(S.mi); } }, true);
+
+
   /* ---------- reset with confirmation ---------- */
   function blankSalary() {
     return { v: 4, blank: true, basic: 0, divisor: 365, absDays: 0, regExtra: 100, speExtra: 30, allowances: [], d5: [], d20: [], inc: [], adj: {}, raise: { basic: 0, from: '' }, slips: [] };
@@ -2137,7 +2385,7 @@ var DtrXlsx = (function () {
   /* ---------- files page ---------- */
   var FL = { filter: 'all', confirm: '', busy: false, msg: '' };
   function getFiles() { return S.settings.files || (S.settings.files = []); }
-  function fileKind(m) { return m.kind === 'payslip' ? 'payslip' : /^image\//.test(m.type) ? 'photo' : /^video\//.test(m.type) ? 'video' : 'doc'; }
+  function fileKind(m) { return m.kind === 'payslip' ? 'payslip' : m.kind === 'schedule' ? 'doc' : /^image\//.test(m.type) ? 'photo' : /^video\//.test(m.type) ? 'video' : 'doc'; }
   function fmtSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
   function guessType(f) {
     if (f.type) return f.type;
@@ -2689,6 +2937,7 @@ var DtrXlsx = (function () {
   setSync('local');
   route();
   initDb();
+  initSb();
   setInterval(function () { if (S.view === 'calendar') renderNow(); }, 30000);
 })();
 </script>
