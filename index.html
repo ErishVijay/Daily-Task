@@ -1,7 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Schedule Hub</title>
-<script src="config.js"></script>
-<script>window.SCHEDULE_HUB_CONFIG = window.SCHEDULE_HUB_CONFIG || { url: "", key: "" }; if (SCHEDULE_HUB_CONFIG.url && SCHEDULE_HUB_CONFIG.key) document.documentElement.classList.add("gate");</script>
-<style>html.gate body{visibility:hidden}html{scroll-padding-top:env(safe-area-inset-top,0px)}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<style>html{scroll-padding-top:env(safe-area-inset-top,0px)}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
@@ -665,7 +663,6 @@ body.glass.tilt .panel { transform: perspective(900px) rotateX(var(--rx, 0deg)) 
 .sg .c span { display: block; overflow-wrap: anywhere; }
 @media (max-width: 560px) { .sg .c { font-size: 9px; padding: 3px; } }
 
-button.sync { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
 #slipPanel, #schedUp, a[href="#files"], #view-files { display: none !important; }
 </style>
 </head><body>
@@ -681,7 +678,7 @@ button.sync { background: none; border: 0; color: inherit; font: inherit; cursor
       <a href="#files" data-nav="files">Files</a>
       <a href="#settings" data-nav="settings">Settings</a>
     </nav>
-    <button type="button" class="sync" id="sync" aria-label="Account"><i></i><span id="syncTxt">LOCAL ONLY</span></button>
+    <div class="sync" id="sync"><i></i><span id="syncTxt">SAVED ON THIS DEVICE</span></div>
   </header>
 
   <main>
@@ -741,7 +738,7 @@ button.sync { background: none; border: 0; color: inherit; font: inherit; cursor
       <div class="panel" style="margin-bottom:14px">
         <div class="eyebrow">Settings</div>
         <h2 class="st-title">Appearance</h2>
-        <p class="meta" style="margin:6px 0 0">Colors change as you move the sliders and are saved to your account. Pick a theme first, then fine-tune any color with RGB.</p>
+        <p class="meta" style="margin:6px 0 0">Colors change as you move the sliders and are saved in this browser. Pick a theme first, then fine-tune any color with RGB.</p>
       </div>
       <div class="set-layout">
         <div class="set-main">
@@ -782,13 +779,6 @@ button.sync { background: none; border: 0; color: inherit; font: inherit; cursor
   <h3 id="dlgT"></h3><div id="dlgB"></div>
   <div class="dlg-q">Continue to reset?</div>
   <div class="dlg-btns"><button type="button" class="btn" id="dlgNo">No</button><button type="button" class="btn danger" id="dlgYes">Yes, reset</button></div>
-</div></div>
-<div id="authDlg" class="dlg" hidden><div class="dlg-box" role="dialog" aria-modal="true" aria-labelledby="auT">
-  <div class="dlg-bar"><i></i><span>ACCOUNT</span></div>
-  <h3 id="auT">Signed in</h3>
-  <p class="meta" id="auWho"></p>
-  <p class="meta">Your schedule and DTR are saved to your account and only you can read them. Salary stays on this device.</p>
-  <div class="dlg-btns"><button type="button" class="btn" data-au="close">Close</button><button type="button" class="btn danger" data-au="out">Sign out</button></div>
 </div></div>
 <div id="toast" hidden></div>
 
@@ -1325,7 +1315,7 @@ var DtrXlsx = (function () {
   function setSync(mode) {
     var el = $('sync');
     el.className = 'sync' + (mode === 'cloud' ? ' cloud' : mode === 'error' ? ' error' : '');
-    $('syncTxt').textContent = mode === 'cloud' ? (SB.name ? SB.name.toUpperCase() : 'CLOUD SYNC') : mode === 'error' ? 'SYNC ERROR' : mode === 'signin' ? 'SIGN IN' : 'LOCAL ONLY';
+    $('syncTxt').textContent = mode === 'cloud' ? 'CLOUD SYNC' : mode === 'error' ? 'SYNC ERROR' : 'SAVED ON THIS DEVICE';
   }
   function docData(path) { return path === 'app/settings' ? S.settings : S.months[path.slice(4)]; }
   function persist(path) {
@@ -1367,73 +1357,6 @@ var DtrXlsx = (function () {
     }).catch(function () { setSync('local'); });
   }
 
-
-  /* ---------- account (username + password) and cloud save ---------- */
-  var SB = { client: null, uid: '', name: '' };
-  var SBCFG = window.SCHEDULE_HUB_CONFIG || {};
-  function sbOn() { return !!(SBCFG.url && SBCFG.key); }
-  function nameOf(email) { return String(email || '').split('@')[0]; }
-  function ungate() { document.documentElement.classList.remove('gate'); }
-  function loadScriptSb(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('load')); }; document.head.appendChild(s); }); }
-  var SB_ADAPTER = {
-    doc: function (path) {
-      return { set: function (obj) {
-        var data = obj;
-        if (path === 'app/settings') { data = Object.assign({}, obj); delete data.salary; delete data.files; }
-        return SB.client.from('docs').upsert({ user_id: SB.uid, path: path, data: data, updated_at: new Date().toISOString() }, { onConflict: 'user_id,path' }).then(function (r) { if (r.error) throw r.error; });
-      } };
-    }
-  };
-  function mergeRows(map) {
-    var paths = ['app/settings'].concat(MONTHS.map(function (_, i) { return 'dtr/' + monthKeyOf(i); }));
-    paths.forEach(function (p) {
-      var cloud = map[p] || null, local = docData(p);
-      if (cloud && (!local || (cloud.updatedAt || 0) >= (local.updatedAt || 0))) {
-        if (p === 'app/settings') S.settings = Object.assign(S.settings, clone(cloud));
-        else S.months[p.slice(4)] = clone(cloud);
-      } else if (local && Object.keys(local).length) { flush(p); }
-    });
-  }
-  function wipeLocal() {
-    S.settings = JSON.parse(JSON.stringify(FRESH_SETTINGS)); S.months = {};
-    try { localStorage.removeItem(LSK); } catch (e) { /* ignore */ }
-  }
-  async function onSignedIn(session) {
-    var u = session.user, prev = ''; try { prev = localStorage.getItem(LSK + '-uid') || ''; } catch (e) { /* ignore */ }
-    if (prev && prev !== u.id) wipeLocal();
-    try { localStorage.setItem(LSK + '-uid', u.id); } catch (e) { /* ignore */ }
-    SB.uid = u.id; SB.name = nameOf(u.email); DBH = SB_ADAPTER;
-    try {
-      var r = await SB.client.from('docs').select('path,data');
-      if (r.error) throw r.error;
-      var map = {}; (r.data || []).forEach(function (x) { map[x.path] = x.data; });
-      mergeRows(map);
-      if (migrateLeaves()) persist('app/settings');
-      setSync('cloud'); renderAll();
-    } catch (e) { setSync('error'); toast('Could not load your online data.'); }
-  }
-  async function initSb() {
-    if (!sbOn()) return;
-    try {
-      if (!window.supabase) await loadScriptSb('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
-      SB.client = window.supabase.createClient(SBCFG.url, SBCFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
-      var cur = await SB.client.auth.getSession(), ses = cur && cur.data && cur.data.session;
-      if (!ses) { location.replace('login.html'); return; }
-      ungate(); onSignedIn(ses);
-      SB.client.auth.onAuthStateChange(function (ev, session) {
-        if (ev === 'SIGNED_OUT' || !session) { wipeLocal(); try { localStorage.removeItem(LSK + '-uid'); } catch (e) { /* ignore */ } location.replace('login.html'); }
-      });
-    } catch (e) { ungate(); setSync('local'); }
-  }
-  document.addEventListener('click', async function (e) {
-    var t = e.target.closest && e.target.closest('#sync,[data-au],#authDlg');
-    if (!t) return;
-    if (t.id === 'sync') { if (!sbOn() || !SB.uid) { toast(sbOn() ? 'Not signed in.' : 'Online accounts are not set up on this site.'); return; } $('auWho').textContent = 'Signed in as ' + SB.name + '.'; $('authDlg').hidden = false; return; }
-    if (t.id === 'authDlg') { if (e.target === t) t.hidden = true; return; }
-    var a = t.getAttribute('data-au');
-    if (a === 'close') { $('authDlg').hidden = true; return; }
-    if (a === 'out' && SB.client) { try { await SB.client.auth.signOut(); } catch (err) { /* ignore */ } wipeLocal(); try { localStorage.removeItem(LSK + '-uid'); } catch (err) { /* ignore */ } location.replace('login.html'); }
-  });
 
   /* ---------- toast ---------- */
   var toastTimer;
@@ -1955,7 +1878,7 @@ var DtrXlsx = (function () {
     var el = $('stProfile'); if (!el) return;
     var has = !!S.settings.avatar;
     el.className = 'panel pf-panel';
-    el.innerHTML = '<div class="pf-head"><div><div class="eyebrow">// Operator profile</div><h2>Edit profile</h2></div><span class="pf-chip">SYNCED · PRIVATE</span></div>' +
+    el.innerHTML = '<div class="pf-head"><div><div class="eyebrow">// Operator profile</div><h2>Edit profile</h2></div><span class="pf-chip">PRIVATE · THIS DEVICE</span></div>' +
       '<div class="pf"><div class="pf-card" id="pfCard"><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i>' +
       '<div class="pf-tag">OPERATOR ID</div>' +
       '<button type="button" class="pf-av" data-act="av-pick" aria-label="Upload profile photo">' + logoHtml('lg') + '<span class="cam">' + (has ? 'CHANGE' : 'UPLOAD') + '</span></button>' +
@@ -2901,7 +2824,6 @@ var DtrXlsx = (function () {
   setSync('local');
   route();
   initDb();
-  initSb();
   setInterval(function () { if (S.view === 'calendar') renderNow(); }, 30000);
 })();
 </script>
