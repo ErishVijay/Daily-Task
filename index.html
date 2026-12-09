@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Schedule Hub</title>
 <script src="config.js"></script>
-<script>window.SCHEDULE_HUB_CONFIG = window.SCHEDULE_HUB_CONFIG || { url: "", key: "" }; if (SCHEDULE_HUB_CONFIG.url && SCHEDULE_HUB_CONFIG.key) document.documentElement.classList.add("gate");</script>
+<script>window.SCHEDULE_HUB_CONFIG = window.SCHEDULE_HUB_CONFIG || { url: "", key: "" }; if (SCHEDULE_HUB_CONFIG.url && SCHEDULE_HUB_CONFIG.key) document.documentElement.classList.add("gate"); setTimeout(function () { document.documentElement.classList.remove("gate"); }, 9000);</script>
 <style>html.gate body{visibility:hidden}html{scroll-padding-top:env(safe-area-inset-top,0px)}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1395,7 +1395,7 @@ var DtrXlsx = (function () {
   function nameOf(email) { return String(email || '').split('@')[0]; }
   function isGuest() { try { return localStorage.getItem(LSK + '-guest') === '1'; } catch (e) { return false; } }
   function ungate() { document.documentElement.classList.remove('gate'); }
-  function loadScriptSb(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('load')); }; document.head.appendChild(s); }); }
+  function loadScriptSb(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; var tm = setTimeout(function () { rej(new Error('timeout')); }, 7000); s.onload = function () { clearTimeout(tm); res(); }; s.onerror = function () { clearTimeout(tm); rej(new Error('load')); }; document.head.appendChild(s); }); }
   var SB_ADAPTER = {
     doc: function (path) {
       return { set: function (obj) {
@@ -2128,7 +2128,7 @@ var DtrXlsx = (function () {
   });
 
   /* ---------- matrix rain background ---------- */
-  var FX_DEF = { amount: 6, size: 15, blur: 1.3, speed: 5, opacity: 40, color: '#2dff7c' };
+  var FX_DEF = { amount: 4, size: 15, blur: 1, speed: 5, opacity: 35, color: '#2dff7c' };
   var FX_COLORS = [['#2dff7c', 'Matrix green'], ['#22d3ee', 'Cyan'], ['#ff4fd8', 'Pink'], ['#ffd400', 'Gold'], ['#ff5252', 'Red'], ['#ffffff', 'White'], ['theme', 'Theme color']];
   function clampN(v, lo, hi, d) { v = parseFloat(v); return isNaN(v) ? d : Math.max(lo, Math.min(hi, v)); }
   function fxCfg() {
@@ -2222,7 +2222,7 @@ var DtrXlsx = (function () {
 
 
   /* ---------- glass UI ---------- */
-  var GL_DEF = { on: true, blur: 14, alpha: 62, depth: 5, tilt: 4 };
+  var GL_DEF = { on: true, blur: 8, alpha: 70, depth: 4, tilt: 0 };
   function glassCfg() {
     var g = S.settings.glass || {};
     return { on: g.on !== false, blur: clampN(g.blur, 0, 40, GL_DEF.blur), alpha: clampN(g.alpha, 15, 95, GL_DEF.alpha), depth: clampN(g.depth, 0, 10, GL_DEF.depth), tilt: clampN(g.tilt, 0, 12, GL_DEF.tilt) };
