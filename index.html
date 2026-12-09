@@ -1437,7 +1437,7 @@ var DtrXlsx = (function () {
   async function initSb() {
     if (!sbOn()) return;
     try {
-      if (!window.supabase) await loadScriptSb('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
+      if (!window.supabase) { try { await loadScriptSb('supabase.js'); } catch (e0) { await loadScriptSb('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'); } }
       SB.client = window.supabase.createClient(SBCFG.url, SBCFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
       var cur = await SB.client.auth.getSession(), ses = cur && cur.data && cur.data.session;
       if (!ses) {

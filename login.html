@@ -72,10 +72,10 @@ input:focus { outline: none; box-shadow: 0 0 0 3px rgba(43,196,255,.18); border-
   async function init() {
     if (!(CFG.url && CFG.key)) { $('tAdmin').disabled = true; $('tAdmin').title = 'Not set up'; return; }
     try {
-      if (!window.supabase) await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
+      if (!window.supabase) { try { await loadScript('supabase.js'); } catch (e0) { await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'); } }
       client = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
       var cur = await client.auth.getSession(); if (cur && cur.data && cur.data.session) location.replace('index.html');
-    } catch (e) { $('tAdmin').disabled = true; msg('Cannot reach the server. You can still continue as guest.'); }
+    } catch (e) { $('tAdmin').disabled = true; msg('Cannot reach the server (' + String((e && e.message) || e).slice(0, 60) + '). You can still continue as guest.'); }
   }
   $('f').addEventListener('submit', async function (e) {
     e.preventDefault(); if (!client) { msg('Admin sign-in is not available right now.'); return; }
