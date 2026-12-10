@@ -679,8 +679,6 @@ button.sync { background: none; border: 0; color: inherit; font: inherit; cursor
     <nav class="nav" aria-label="Pages">
       <a href="#calendar" data-nav="calendar">Calendar</a>
       <a href="#dtr" data-nav="dtr">DTR</a>
-      <a href="#salary" data-nav="salary">Salary</a>
-      <a href="#files" data-nav="files">Files</a>
       <a href="#settings" data-nav="settings">Settings</a>
     </nav>
     <button type="button" class="sync" id="sync" aria-label="Account"><i></i><span id="syncTxt">LOCAL ONLY</span></button>
@@ -732,9 +730,7 @@ button.sync { background: none; border: 0; color: inherit; font: inherit; cursor
       <div class="panel reset-bar"><div><div class="eyebrow">Reset</div><p class="meta">Go back to the default schedule. Philippine holidays are not touched.</p></div><button type="button" class="btn danger" data-reset="calendar">Reset calendar</button></div>
     </section>
 
-    <section id="view-salary" hidden><div id="salaryBody"></div><div class="panel reset-bar"><div><div class="eyebrow">Reset</div><p class="meta">Clear all salary data and start from an empty page.</p></div><div class="pf-btns"><button type="button" class="btn" id="salRestore" data-reset="salary-restore">Restore my payslip data</button><button type="button" class="btn danger" data-reset="salary">Reset salary</button></div></div></section>
 
-    <section id="view-files" hidden><div id="filesBody"></div></section>
 
     <section id="view-settings" hidden>
       <div class="panel" id="stAccount" style="margin-bottom:14px"></div>
@@ -2980,15 +2976,13 @@ var DtrXlsx = (function () {
   /* ---------- routing ---------- */
   function renderAll() {
     applyTheme(); renderMe(); Rain.apply(); applyGlass();
-    if (S.view === 'dtr') renderDtr(); else if (S.view === 'settings') renderSettings(); else if (S.view === 'salary') renderSalary(); else if (S.view === 'files') renderFiles(); else renderCalendar();
+    if (S.view === 'dtr') renderDtr(); else if (S.view === 'settings') renderSettings(); else renderCalendar();
   }
   function route() {
-    S.view = location.hash === '#dtr' ? 'dtr' : location.hash === '#settings' ? 'settings' : location.hash === '#salary' ? 'salary' : location.hash === '#files' ? 'files' : 'calendar';
+    S.view = location.hash === '#dtr' ? 'dtr' : location.hash === '#settings' ? 'settings' : 'calendar';
     $('view-calendar').hidden = S.view !== 'calendar';
     $('view-dtr').hidden = S.view !== 'dtr';
     $('view-settings').hidden = S.view !== 'settings';
-    $('view-salary').hidden = S.view !== 'salary';
-    $('view-files').hidden = S.view !== 'files';
     Array.prototype.forEach.call(document.querySelectorAll('[data-nav]'), function (a) {
       a.classList.toggle('on', a.getAttribute('data-nav') === S.view);
       if (a.getAttribute('data-nav') === S.view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
