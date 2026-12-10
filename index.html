@@ -735,6 +735,7 @@ button.sync { background: none; border: 0; color: inherit; font: inherit; cursor
     <section id="view-settings" hidden>
       <div class="panel" id="stAccount" style="margin-bottom:14px"></div>
       <div class="panel" id="stProfile" style="margin-bottom:14px"></div>
+      <div class="panel" id="stPay" style="margin-bottom:14px"></div>
       <div class="panel" id="stGlass" style="margin-bottom:14px"></div>
       <div class="panel" id="stRain" style="margin-bottom:14px"></div>
       <div class="panel" style="margin-bottom:14px">
@@ -1088,13 +1089,21 @@ var DtrXlsx = (function () {
 
   /* Payroll on the 5th and 20th. If that date is a Saturday, Sunday or a holiday (regular or special
      non-working), it is paid on the working day before: Friday, or Thursday if Friday is a holiday too. */
-  var PAYDAYS = [5, 20];
+  var DEFAULT_PAYDAYS = [5, 20];
+  function payDays() {
+    var a = S.settings.paydays, out = [];
+    if (Array.isArray(a)) a.forEach(function (n) { n = Math.floor(+n); if (n >= 1 && n <= 31 && out.indexOf(n) < 0) out.push(n); });
+    if (!out.length) out = DEFAULT_PAYDAYS.slice();
+    return out.sort(function (x, y) { return x - y; });
+  }
+  function ord(n) { var r = n % 100; if (r >= 11 && r <= 13) return n + 'th'; return n + (['th', 'st', 'nd', 'rd'][n % 10] || 'th'); }
   function isBizDay(d) {
     var w = d.getDay(), h = HOL[keyOf(d)];
     return !(w === 0 || w === 6 || (h && (h[1] === 'r' || h[1] === 's')));
   }
   function payFor(y, m, day) {
-    var target = new Date(y, m, day), d = new Date(y, m, day), skipped = [];
+    var dim = new Date(y, m + 1, 0).getDate(), cd = Math.min(day, dim);
+    var target = new Date(y, m, cd), d = new Date(y, m, cd), skipped = [];
     while (!isBizDay(d)) { skipped.push(new Date(d)); d.setDate(d.getDate() - 1); }
     return { day: day, target: target, tk: keyOf(target), pay: new Date(d), k: keyOf(d), skipped: skipped };
   }
@@ -1105,12 +1114,19 @@ var DtrXlsx = (function () {
       var w = s.getDay(), h = HOL[keyOf(s)];
       if (i > 0 && (w === 0 || w === 6)) return;
       var what = w === 0 ? 'a Sunday' : w === 6 ? 'a Saturday' : 'a holiday (' + h[0] + ')';
-      parts.push((i === 0 ? 'The ' + p.day + 'th is ' : dshort(s) + ' is ') + what);
+      parts.push((i === 0 ? 'The ' + ord(p.day) + ' is ' : dshort(s) + ' is ') + what);
     });
     return parts.join('. ') + '.';
   }
-  var PAYMAP = {};
-  MONTHS.forEach(function (mo) { PAYDAYS.forEach(function (dd) { var p = payFor(mo.y, mo.m, dd); PAYMAP[p.k] = p; }); });
+  var PAYMAP = {}, PAYSIG = '';
+  function rebuildPayMap() {
+    var days = payDays(), sig = days.join(',');
+    if (sig === PAYSIG) return;
+    PAYSIG = sig;
+    Object.keys(PAYMAP).forEach(function (k) { delete PAYMAP[k]; });
+    MONTHS.forEach(function (mo) { days.forEach(function (dd) { var p = payFor(mo.y, mo.m, dd); PAYMAP[p.k] = p; }); });
+  }
+  rebuildPayMap();
   function nextPay(fromK) {
     var ks = Object.keys(PAYMAP).sort();
     for (var i = 0; i < ks.length; i++) if (ks[i] >= fromK) return PAYMAP[ks[i]];
@@ -1615,7 +1631,7 @@ var DtrXlsx = (function () {
     var hl = holOf(k);
     var h = '<div class="eyebrow">Selected day</div><h3>' + DFULL[d.getDay()] + ', ' + d.getDate() + ' ' + MFULL[d.getMonth()] + '</h3>' +
       (hl ? '<p class="meta"><span class="chip hol-' + hl.t + '">' + esc(hl.name) + '</span> ' + HTYPE[hl.t] + '</p>' : '') +
-      (PAYMAP[k] ? '<p class="meta"><span class="chip pay">Payday</span> ' + PAYMAP[k].day + 'th payroll' + (PAYMAP[k].skipped.length ? ', moved from ' + dshort(PAYMAP[k].target) : '') + '</p>' : '') +
+      (PAYMAP[k] ? '<p class="meta"><span class="chip pay">Payday</span> ' + ord(PAYMAP[k].day) + ' payroll' + (PAYMAP[k].skipped.length ? ', moved from ' + dshort(PAYMAP[k].target) : '') + '</p>' : '') +
       '<div class="seg" role="group" aria-label="Day type"><button type="button" class="work' + (sh.type === 'work' ? ' on' : '') + '" data-act="set-work">Work</button>' +
       '<button type="button" class="off' + (sh.type === 'off' ? ' on' : '') + '" data-act="set-off">D-off</button>' +
       '<button type="button" class="sl' + (sh.type === 'sl' ? ' on' : '') + '" data-act="set-sl" title="Sick Leave" aria-label="Sick Leave">SL</button>' +
@@ -1692,12 +1708,12 @@ var DtrXlsx = (function () {
       var moved = p.skipped.length > 0, dd = Math.round((p.pay - todayD) / 86400000);
       var st = dd < 0 ? ['paid', 'PAID'] : dd === 0 ? ['today', 'TODAY'] : ['soon', dd === 1 ? 'TOMORROW' : 'IN ' + dd + ' DAYS'];
       return '<div class="prow ' + st[0] + '"><div class="pdate"><small>' + DABB[p.pay.getDay()].toUpperCase() + '</small><b>' + p.pay.getDate() + '</b><small>' + MABB[p.pay.getMonth()].toUpperCase() + '</small></div>' +
-        '<div class="pbody"><div class="ptop"><strong>' + p.day + 'th payroll</strong><span class="pst">' + st[1] + '</span></div>' +
+        '<div class="pbody"><div class="ptop"><strong>' + ord(p.day) + ' payroll</strong><span class="pst">' + st[1] + '</span></div>' +
         '<div class="pwhy">' + (moved ? esc(payWhy(p)) : 'Paid on the usual date.') + '</div>' +
-        '<div class="pbot"><span class="pnet">Net ' + peso(calcFor(p).net) + '</span>' +
+        '<div class="pbot"><span class="pnet"></span>' +
         '<span class="chip pay">' + (moved ? 'Moved from ' + dshort(p.target) : 'On the date') + '</span></div></div></div>';
     }).join('') + '</div>' +
-      '<p class="note">Payroll is on the 5th and 20th. When that date is a Saturday, Sunday or holiday, it moves to the working day before. Regular and special non-working holidays count. Eid’l Fitr and Eid’l Adha will be applied once they are proclaimed.</p>';
+      '<p class="note">Payroll is on the ' + payDays().map(ord).join(' and ') + ' (change it in Settings). When that date is a Saturday, Sunday or holiday, it moves to the working day before. Regular and special non-working holidays count. Eid’l Fitr and Eid’l Adha will be applied once they are proclaimed.</p>';
     $('pays').innerHTML = h;
   }
   function renderHolidays() {
@@ -2784,8 +2800,19 @@ var DtrXlsx = (function () {
     }
     return h + '</div>';
   }
+  function renderPayPanel() {
+    var d = payDays(), a = d[0], b = d.length > 1 ? d[1] : '';
+    $('stPay').innerHTML = '<div class="eyebrow">Payday</div><h2 class="st-title">Payroll dates</h2>' +
+      '<p class="meta" style="margin:6px 0 10px">Day of the month you get paid (1 to 31). If it falls on a weekend or holiday, it moves to the working day before. A day like 31 uses the last day of shorter months.</p>' +
+      '<div class="sal-row sal-basic"><label for="pdA">First payday</label><input type="number" id="pdA" data-payday="0" value="' + a + '" min="1" max="31" step="1" inputmode="numeric"></div>' +
+      '<div class="sal-row sal-basic"><label for="pdB">Second payday (leave empty if only one)</label><input type="number" id="pdB" data-payday="1" value="' + b + '" min="1" max="31" step="1" inputmode="numeric"></div>' +
+      '<div class="srow"><div><b>Reset</b><small>Back to the 5th and 20th</small></div><button type="button" class="btn" data-act="reset-paydays">Reset paydays</button></div>';
+  }
+  function setPaydays(arr) {
+    S.settings.paydays = arr; rebuildPayMap(); persist('app/settings');
+  }
   function renderSettings() {
-    var T = theme(); renderAccount(); renderProfile(); renderGlassPanel(); renderRainPanel();
+    var T = theme(); renderAccount(); renderProfile(); renderPayPanel(); renderGlassPanel(); renderRainPanel();
     $('stPresets').innerHTML = '<div class="eyebrow">Themes</div><div class="presets">' + PRESETS.map(function (p) {
       return '<button type="button" class="preset' + (sameColors(p.c, T.c) ? ' on' : '') + '" data-preset="' + p.id + '"><b>' + p.name + '</b><span class="sws">' +
         ['bg', 'panel', 'acc', 'work', 'off', 'hr'].map(function (k) { return '<i style="background:' + p.c[k] + '"></i>'; }).join('') + '</span></button>';
@@ -2846,6 +2873,7 @@ var DtrXlsx = (function () {
       if (p) { T.c = clone(p.c); writeTheme(T); applyTheme(); renderSettings(); }
     } else if (t.hasAttribute('data-corner')) { T.corner = t.getAttribute('data-corner'); writeTheme(T); applyTheme(); renderSettings(); }
     else if (t.hasAttribute('data-grid')) { T.grid = t.getAttribute('data-grid') === '1'; writeTheme(T); applyTheme(); renderSettings(); }
+    else if (t.getAttribute('data-act') === 'reset-paydays') { setPaydays(DEFAULT_PAYDAYS.slice()); renderPayPanel(); toast('Paydays reset to the 5th and 20th.'); }
     else if (t.getAttribute('data-act') === 'reset-theme') { T.c = clone(DEFAULT_COLORS); T.grid = true; T.corner = 'cut'; writeTheme(T); applyTheme(); renderSettings(); toast('Colors reset.'); }
   }
 
@@ -2944,6 +2972,12 @@ var DtrXlsx = (function () {
   });
   document.addEventListener('input', function (e) {
     var t = e.target, k = S.selected;
+    if (t.hasAttribute && t.hasAttribute('data-payday')) {
+      var pa = $('pdA').value.trim(), pb = $('pdB').value.trim(), arr = [];
+      [pa, pb].forEach(function (v) { var n = Math.floor(+v); if (v !== '' && n >= 1 && n <= 31 && arr.indexOf(n) < 0) arr.push(n); });
+      if (arr.length) setPaydays(arr.sort(function (x, y) { return x - y; }));
+      return;
+    }
     if (t.closest && t.closest('#view-settings')) { settingsInput(t); return; }
     if (t.closest && t.closest('#view-salary')) { if (t.tagName !== 'SELECT' && t.type !== 'checkbox') salaryInput(t); return; }
     if (t.id === 'pfName' || t.id === 'pfPos' || t.id === 'pfTag') {
@@ -2975,7 +3009,7 @@ var DtrXlsx = (function () {
 
   /* ---------- routing ---------- */
   function renderAll() {
-    applyTheme(); renderMe(); Rain.apply(); applyGlass();
+    rebuildPayMap(); applyTheme(); renderMe(); Rain.apply(); applyGlass();
     if (S.view === 'dtr') renderDtr(); else if (S.view === 'settings') renderSettings(); else renderCalendar();
   }
   function route() {
