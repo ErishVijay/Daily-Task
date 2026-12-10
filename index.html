@@ -1432,7 +1432,7 @@ var DtrXlsx = (function () {
       mergeRows(map);
       if (migrateLeaves()) persist('app/settings');
       setSync('cloud'); renderAll();
-    } catch (e) { setSync('error'); toast('Could not load your online data.'); }
+    } catch (e) { setSync('error'); toast('Load failed: ' + String((e && (e.message || e.details || e.code)) || e).slice(0, 140)); }
   }
   async function initSb() {
     if (!sbOn()) return;
